@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BeamCore Advanced Workflow</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI', Arial, sans-serif; background:#0b1220; color:#fff; padding:25px; overflow-x: hidden; }
+.container { max-width:1300px; margin:auto; }
+
+h1 { text-align:center; margin-bottom:20px; font-size:34px; color:#ffffff; letter-spacing: 1px; }
+.sub { text-align:center; color:#94a3b8; margin-bottom:25px; font-size:14px; }
+
+.steps { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:20px; position: sticky; top:10px; z-index:100; padding: 10px; background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(5px); border-radius: 15px; }
+.step { flex:1; min-width:120px; padding:12px; text-align:center; background:#1e293b; border-radius:10px; opacity:.45; cursor:pointer; transition:.25s; font-weight:600; border:1px solid #334155; font-size: 14px; }
+.step:hover { transform:translateY(-2px); border-color:#0ea5e9; }
+.step.active { opacity:1; background:#0ea5e9; color:#fff; border-color:#0ea5e9; box-shadow: 0 0 15px rgba(14, 165, 233, 0.4); }
+.step.done { opacity:1; background:#22c55e; color:#fff; border-color:#22c55e; }
+
+.card { background:#1e293b; padding:22px; border-radius:16px; margin-bottom:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); border:1px solid #334155; position: relative; z-index: 10; }
+.hidden { display:none; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:15px; }
+.dynamic-inputs { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px; margin-top:10px; }
+
+label { font-size:13px; color:#cbd5e1; display:block; margin-bottom:6px; font-weight:700; text-transform: uppercase; letter-spacing: 0.5px; }
+input,select { width:100%; padding:11px; border:none; border-radius:8px; background:#0f172a; color:#fff; outline:none; border:1px solid #334155; font-size: 15px; }
+input:focus, select:focus { border-color:#0ea5e9; box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2); }
+
+button { width:100%; padding:14px; border:none; border-radius:8px; font-weight:700; cursor:pointer; transition:.2s; font-size:15px; text-transform: uppercase; letter-spacing: 0.5px; margin-top:15px;}
+.btn-primary { background:#0ea5e9; color:#fff; }
+.btn-secondary { background:#475569; color:#fff; }
+.btn-success { background:#22c55e; color:#fff; }
+.btn-warning { background:#f59e0b; color:#fff; }
+.btn-calc { background: #8b5cf6; color: white; margin-top: 15px; }
+
+button:hover { filter:brightness(1.1); transform:translateY(-2px); }
+
+.review-tag { display: inline-block; background: #0f172a; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; margin: 4px; font-size: 13px; color: #38bdf8; }
+.calc-reveal-container { background: #111827; padding: 20px; border-radius: 12px; margin-top: 20px; border-left: 4px solid #8b5cf6; display: none; }
+.formula-display { background: #1e293b; padding: 15px; border-radius: 8px; margin: 10px 0; font-family: 'Courier New', Courier, monospace; color: #22c55e; border: 1px solid #334155; line-height: 1.6; }
+.formula-display b { color: #facc15; }
+
+.result { background:#111827; padding:20px; border-radius:12px; margin-top:12px; line-height:1.8; border-left:4px solid #0ea5e9; font-size: 14px; }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:15px; margin-top:20px; }
+.metric { background:#111827; padding:15px; border-radius:12px; text-align:center; border:1px solid #334155; transition: .2s; }
+.metric:hover { border-color: #0ea5e9; }
+.metric h3 { font-size:12px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px; }
+.metric p { font-size:22px; font-weight:700; margin-top:5px; }
+
+.canvas-container { background:#111827; padding:25px; border-radius:16px; margin-top:25px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); border: 1px solid #334155; }
+canvas { width: 100% !important; height: 380px !important; }
+
+.load-list { margin-top: 15px; display: flex; flex-direction: column; gap: 10px; max-height: 200px; overflow-y: auto; }
+.load-item { background: #334155; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; border-left: 4px solid #0ea5e9; }
+.load-item span { color: #e2e8f0; font-weight: 500; }
+.remove-btn { background: #ef4444; color: white; width: auto; padding: 6px 12px; font-size: 12px; margin: 0; border-radius: 6px; cursor:pointer;}
+
+.export-btn-container { display: flex; gap: 15px; margin-top: 25px; flex-wrap: wrap; }
+.export-btn-container button { flex: 1; min-width: 200px; }
+
+.section-header { display:flex; align-items:center; gap:12px; margin:25px 0 15px; }
+.section-header h3 { font-size:16px; font-weight:700; color:#f1f5f9; }
+.section-header::after { content:''; flex:1; height:1px; background:#334155; }
+
+.cs-shape-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:10px; margin-bottom:18px; }
+.cs-shape-btn {
+  background:#0f172a; border:2px solid #334155; border-radius:10px;
+  padding:10px 6px; cursor:pointer; transition:.2s;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  color:#94a3b8; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.4px;
+}
+.cs-shape-btn:hover { border-color:#0ea5e9; color:#e2e8f0; transform:translateY(-2px); }
+.cs-shape-btn.selected { border-color:#0ea5e9; background:rgba(14,165,233,.12); color:#38bdf8; box-shadow:0 0 12px rgba(14,165,233,.3); }
+.cs-shape-btn svg { display:block; }
+
+.cs-params-panel { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:18px; margin-bottom:15px; }
+.cs-params-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; }
+.cs-preview-row { display:flex; gap:20px; align-items:flex-start; margin-top:15px; flex-wrap:wrap; }
+.cs-preview-box { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:18px; flex:0 0 180px; text-align:center; }
+.cs-preview-box svg { display:block; margin:0 auto 10px; }
+.cs-preview-label { font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+.cs-props-box { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:18px; flex:1; min-width:220px; }
+.cs-prop-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid #1e293b; font-size:13px; }
+.cs-prop-row:last-child { border-bottom:none; }
+.cs-prop-label { color:#94a3b8; }
+.cs-prop-val { color:#38bdf8; font-weight:700; font-family:monospace; }
+.cs-auto-badge { display:inline-block; background:rgba(34,197,94,.15); color:#4ade80; border:1px solid #22c55e; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:700; margin-left:8px; vertical-align:middle; }
+
+#exportOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 200; display: none; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 60px 0 40px 0; }
+#formalReportPage { background: white; color: #1e293b; width: 210mm; min-height: 297mm; padding: 20mm 25mm; box-shadow: 0 10px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; position: relative; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: auto; }
+.report-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px; }
+.header-left { flex: 1; }
+.report-title { font-size: 28px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 1px; }
+.report-meta { font-size: 13px; color: #64748b; margin-top: 5px; font-weight: 500; }
+.report-body { flex-grow: 1; }
+.report-section { margin-bottom: 30px; }
+.report-section h4 { color: #0f172a; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px; }
+.summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 20px; }
+.summary-item { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid #0ea5e9; padding: 18px; border-radius: 6px; }
+.summary-item strong { display: block; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;}
+.summary-item span { display: block; font-size: 26px; font-weight: 800; color: #0f172a; margin-top: 5px; }
+.status-highlight { text-align: center; font-size: 22px; font-weight: 800; padding: 15px; border-radius: 6px; margin-top: 10px; text-transform: uppercase; letter-spacing: 2px; }
+.status-safe { background: #dcfce7; color: #166534; border: 2px solid #22c55e; }
+.status-unsafe { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+.calc-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; margin-bottom: 15px; font-size: 14px; line-height: 1.8; }
+.calc-title { font-weight: 700; color: #0f172a; margin-bottom: 8px; font-size: 15px; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; }
+.formula { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 4px; font-family: 'Courier New', Courier, monospace; font-weight: bold; border: 1px solid #bae6fd; }
+.math-line { margin: 8px 0; }
+.final-answer { display: inline-block; background: #fef08a; color: #854d0e; font-weight: 800; padding: 6px 12px; border-radius: 4px; border: 2px solid #eab308; margin-top: 8px; font-size: 16px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 15px; }
+.data-table th { background: #f1f5f9; color: #334155; padding: 10px; text-align: left; font-weight: 600; border-bottom: 2px solid #cbd5e1; }
+.data-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+.data-table tr:nth-child(even) { background: #f8fafc; }
+.matrix-container { height: 400px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
+.matrix-container th { position: sticky; top: 0; background: #0f172a; color: #fff; border-bottom: none; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.report-footer { margin-top: 40px; border-top: 1px solid #cbd5e1; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #64748b; font-weight: 500; }
+.signature-box { text-align: center; }
+.signature-line { width: 150px; border-bottom: 1px solid #1e293b; margin-bottom: 5px; height: 30px; }
+.modal-controls { position: fixed; top: 10px; right: 20px; z-index: 201; display: flex; gap: 10px; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px; backdrop-filter: blur(5px);}
+.modal-btn { border: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); color: white;}
+.btn-print-modal { background: #0ea5e9; }
+.close-btn { background: #ef4444; }
+
+@media print {
+  body * { visibility: hidden; }
+  #formalReportPage, #formalReportPage * { visibility: visible; }
+  #formalReportPage { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; box-shadow: none; border: none; height: auto; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .modal-controls { display: none !important; }
+  #exportOverlay { display: block !important; background: transparent; padding: 0; overflow: visible;}
+  .matrix-container { height: auto; overflow-y: visible; border: none; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>BeamCore Advanced Workflow</h1>
+<div class="sub">Structural Engineering Tool • v3.0</div>
+
+<div class="steps">
+  <div class="step active" id="s1" onclick="goStep(1)">1 Config</div>
+  <div class="step" id="s2" onclick="goStep(2)">2 Review & Calculations</div>
+  <div class="step" id="s3" onclick="goStep(3)">3 Analyze</div>
+  <div class="step" id="s4" onclick="goStep(4)">4 Visualize</div>
+  <div class="step" id="s5" onclick="goStep(5)">5 Report</div>
+</div>
+
+<div class="card" id="step1">
+  <h2>Beam Parameters</h2><br>
+  <div class="grid">
+    <div>
+      <label>Support Condition</label>
+      <select id="beamType" onchange="updateBeamUI()">
+        <option value="simply_supported">Simply Supported</option>
+        <option value="cantilever">Cantilever (Fixed)</option>
+        <option value="fixed">Fixed-Fixed (Encastre)</option>
+        <option value="overhanging">Overhanging</option>
+      </select>
+    </div>
+    <div>
+      <label>Total Length L (m)</label>
+      <input id="L" value="6">
+    </div>
+    <div id="supportBContainer" class="hidden">
+      <label>Span Between Supports (m)</label>
+      <input id="Lb" value="5">
+    </div>
+    <div>
+      <label>Elastic Modulus E (GPa)</label>
+      <input id="E" value="200">
+    </div>
+  </div>
+
+  <div class="section-header"><h3>Cross Section <span class="cs-auto-badge">AUTO I & d</span></h3></div>
+
+  <div class="cs-shape-grid" id="csShapeGrid"></div>
+
+  <div class="cs-params-panel" id="csParamsPanel">
+    <div class="cs-params-grid" id="csParamsGrid"></div>
+  </div>
+
+  <div class="cs-preview-row">
+    <div class="cs-preview-box">
+      <div class="cs-preview-label">Section Preview</div>
+      <svg id="csPreviewSvg" width="120" height="120" viewBox="0 0 120 120"></svg>
+      <div style="font-size:12px; color:#64748b; margin-top:6px;" id="csShapeLabel">—</div>
+    </div>
+    <div class="cs-props-box">
+      <div style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;">Computed Section Properties</div>
+      <div class="cs-prop-row"><span class="cs-prop-label">Moment of Inertia I</span><span class="cs-prop-val" id="csI_val">—</span></div>
+      <div class="cs-prop-row"><span class="cs-prop-label">Section Modulus Z</span><span class="cs-prop-val" id="csZ_val">—</span></div>
+      <div class="cs-prop-row"><span class="cs-prop-label">Section Depth d</span><span class="cs-prop-val" id="csD_val">—</span></div>
+      <div class="cs-prop-row"><span class="cs-prop-label">Area A</span><span class="cs-prop-val" id="csA_val">—</span></div>
+    </div>
+  </div>
+
+  <hr style="border-color:#334155; margin: 20px 0;">
+  <h3>Loading Scenario</h3>
+  <div class="dynamic-inputs">
+    <div>
+      <label>Type</label>
+      <select id="loadTypeSel"><option value="point">Point Load</option><option value="udl">UDL</option></select>
+    </div>
+    <div>
+      <label>Magnitude (kN / kN/m)</label>
+      <input id="loadMag" value="10">
+    </div>
+    <div>
+      <label>Position X (m)</label>
+      <input id="loadPos" value="3">
+    </div>
+  </div>
+  <button onclick="addLoad()" style="background:#22c55e; width:auto; padding:10px 20px; margin-top:10px; font-size:12px;">+ Add Load</button>
+
+  <div class="load-list" id="loadListContainer"></div>
+  <button onclick="step1()" style="margin-top:25px;">Next: Review Inputs</button>
+</div>
+
+<div class="card hidden" id="step2">
+  <h2>Input Verification</h2>
+  <div class="result" id="confirm-details"></div>
+  
+  <button class="btn-calc" onclick="toggleReviewCalcs()">View Full Step-by-Step Logic & Calculations</button>
+
+  <div id="reviewCalcContent" class="calc-reveal-container"></div>
+
+  <button class="btn-primary" onclick="step2()">Execute Simulation</button>
+</div>
+
+<div class="card hidden" id="step3">
+  <h2>Analysis Results</h2>
+  <div class="result" id="res-text"></div>
+  <div class="metrics">
+    <div class="metric"><h3>Max Shear</h3><p id="mxV">-</p></div>
+    <div class="metric"><h3>Max Moment</h3><p id="mxM">-</p></div>
+    <div class="metric"><h3>Peak Stress</h3><p id="mxS">-</p></div>
+  </div>
+
+  <div class="canvas-container" style="margin-top:20px; padding: 15px; height: auto;">
+    <h3 style="font-size:14px; color:#cbd5e1; margin-bottom:10px; text-transform:uppercase; text-align:center;">Live Deflection Animation</h3>
+    <canvas id="animCanvas" width="800" height="280" style="width:100%; height:280px; background:#0f172a; border-radius:8px; display:block; margin:auto;"></canvas>
+  </div>
+
+  <button onclick="step3()" style="margin-top: 20px;">Visualize Data</button>
+</div>
+
+<div class="card hidden" id="step4">
+  <h2>Graphical Diagrams</h2>
+  <div class="canvas-container"><canvas id="sfd"></canvas></div>
+  <div class="canvas-container"><canvas id="bmd"></canvas></div>
+  <button onclick="step4()" style="margin-top: 30px;">Finalize Report</button>
+</div>
+
+<div class="card hidden" id="step5">
+  <h2>Final Status</h2>
+  <div class="result" id="final-status"></div>
+  <div class="export-btn-container">
+    <button class="btn-primary" onclick="prepareExport('preview')" style="background: #8b5cf6;">👁️ Preview Report</button>
+    <button class="btn-primary" onclick="prepareExport('pdf')">🖨️ Generate PDF</button>
+    <button class="btn-secondary" onclick="prepareExport('csv')">📊 Download Data</button>
+  </div>
+  <button class="btn-secondary" onclick="location.reload()" style="margin-top:20px; width:100%;">Reset Project</button>
+</div>
+
+</div>
+
+<div id="exportOverlay">
+  <div class="modal-controls">
+    <button class="modal-btn btn-print-modal" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button class="modal-btn close-btn" onclick="closeExport()">✕ Close Viewer</button>
+  </div>
+  <div id="formalReportPage">
+    <div class="report-header">
+      <div class="header-left">
+        <div class="report-title">Structural Analysis Output</div>
+        <div class="report-meta">BeamCore Advanced Engine v3.0 | Generated: <span id="r_date"></span></div>
+      </div>
+      <div class="header-right">
+        <svg width="100" height="60" viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 60 5 L 60 28 M 52 20 L 60 32 L 68 20" stroke="#ef4444" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="10" y="35" width="100" height="10" fill="#0f172a" rx="2"/>
+          <polygon points="25,45 15,65 35,65" fill="#0ea5e9"/>
+          <line x1="10" y1="65" x2="40" y2="65" stroke="#0f172a" stroke-width="3"/>
+          <circle cx="95" cy="55" r="10" fill="#0ea5e9"/>
+          <line x1="80" y1="65" x2="110" y2="65" stroke="#0f172a" stroke-width="3"/>
+        </svg>
+      </div>
+    </div>
+    <div class="report-body">
+      <div class="report-section">
+        <h4>1. CRITICAL ENGINEERING OUTPUTS</h4>
+        <div class="summary-grid">
+          <div class="summary-item"><strong>Max Shear Force (V_max)</strong><span id="r_shear"></span></div>
+          <div class="summary-item" style="border-left-color:#f59e0b;"><strong>Max Bending Moment (M_max)</strong><span id="r_moment"></span></div>
+          <div class="summary-item" style="border-left-color:#ef4444; grid-column: span 2;"><strong>Peak Bending Stress (σ_max)</strong><span id="r_stress"></span></div>
+        </div>
+        <div id="r_status_box"></div>
+      </div>
+      <div class="report-section two-col">
+        <div>
+          <h4>2. SYSTEM PARAMETERS</h4>
+          <table class="data-table">
+            <tr><th>Type</th><td id="r_type"></td></tr>
+            <tr><th>Span (L)</th><td id="r_len"></td></tr>
+            <tr><th>Elastic Modulus (E)</th><td id="r_E"></td></tr>
+            <tr><th>Cross Section</th><td id="r_cs_shape"></td></tr>
+            <tr><th>Inertia (I)</th><td id="r_I"></td></tr>
+            <tr><th>Section Depth (d)</th><td id="r_d"></td></tr>
+          </table>
+        </div>
+        <div>
+          <h4>3. REACTION FORCES</h4>
+          <table class="data-table" id="r_reaction_table"></table>
+        </div>
+      </div>
+      <div class="report-section">
+        <h4>4. STEP-BY-STEP CALCULATIONS</h4>
+        <div id="r_calc_steps"></div>
+      </div>
+      <div class="report-section">
+        <h4>5. CALCULATION MATRIX (SFD/BMD Data)</h4>
+        <div class="matrix-container">
+          <table class="data-table" id="r_data_table">
+            <thead><tr><th>Position X (m)</th><th>Shear Force V (kN)</th><th>Bending Moment M (kNm)</th></tr></thead>
+            <tbody id="r_data_body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="report-footer">
+      <span>BeamCore Workflow v3.0 - Output Log</span>
+      <div class="signature-box"><div class="signature-line"></div>Reviewed By (Engineer)</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================================================
+   CROSS-SECTION SYSTEM
+   =================================================== */
+
+const CS_SHAPES = [
+  { id:'circle',    label:'Circle',      color:'#38bdf8', params:['Diameter D (mm)'], defaults:[200] },
+  { id:'pipe',      label:'Pipe',        color:'#818cf8', params:['Outer D (mm)','Inner D (mm)'], defaults:[200,160] },
+  { id:'rect',      label:'Rectangle',   color:'#34d399', params:['Width b (mm)','Height h (mm)'], defaults:[150,300] },
+  { id:'box',       label:'Box',         color:'#a78bfa', params:['Width b (mm)','Height h (mm)','Thickness t (mm)'], defaults:[150,300,10] },
+  { id:'isection',  label:'I-Section',   color:'#fb923c', params:['Flange Width bf (mm)','Overall Depth d (mm)','Flange Thick tf (mm)','Web Thick tw (mm)'], defaults:[150,300,15,8] },
+  { id:'tsection',  label:'T-Section',   color:'#facc15', params:['Flange Width bf (mm)','Overall Depth d (mm)','Flange Thick tf (mm)','Web Thick tw (mm)'], defaults:[150,300,15,8] },
+  { id:'lsection',  label:'L-Section',   color:'#f472b6', params:['Width b (mm)','Height h (mm)','Thickness t (mm)'], defaults:[100,150,10] },
+  { id:'usection',  label:'U-Section',   color:'#2dd4bf', params:['Width b (mm)','Height h (mm)','Thickness t (mm)'], defaults:[120,200,10] },
+];
+
+let selectedShape = CS_SHAPES[2]; 
+let csComputed = { I: 8000000, Z: 53333, d: 300, A: 45000 };
+
+function initCsShapeGrid(){
+  const grid = document.getElementById('csShapeGrid');
+  grid.innerHTML = CS_SHAPES.map(s => `
+    <div class="cs-shape-btn${s.id===selectedShape.id?' selected':''}" id="csBtn_${s.id}" onclick="selectShape('${s.id}')">
+      ${shapeSvgIcon(s.id)}
+      <span>${s.label}</span>
+    </div>
+  `).join('');
+}
+
+function shapeSvgIcon(id){
+  const S = 44, s=width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" fill="none" xmlns="http://www.w3.org/2000/svg";
+  const c='#0ea5e9', t=2;
+  switch(id){
+    case 'circle':    return <svg ${s}><circle cx="22" cy="22" r="16" stroke="${c}" stroke-width="${t}"/></svg>;
+    case 'pipe':      return <svg ${s}><circle cx="22" cy="22" r="16" stroke="${c}" stroke-width="${t}"/><circle cx="22" cy="22" r="9" stroke="${c}" stroke-width="${t}"/></svg>;
+    case 'rect':      return <svg ${s}><rect x="6" y="10" width="32" height="24" stroke="${c}" stroke-width="${t}"/></svg>;
+    case 'box':       return <svg ${s}><rect x="5" y="8" width="34" height="28" stroke="${c}" stroke-width="${t}"/><rect x="11" y="14" width="22" height="16" stroke="${c}" stroke-width="${t}"/></svg>;
+    case 'isection':  return <svg ${s}><rect x="6" y="6" width="32" height="5" fill="${c}"/><rect x="18" y="11" width="8" height="17" fill="${c}"/><rect x="6" y="28" width="32" height="5" fill="${c}"/></svg>;
+    case 'tsection':  return <svg ${s}><rect x="6" y="7" width="32" height="5" fill="${c}"/><rect x="18" y="12" width="8" height="22" fill="${c}"/></svg>;
+    case 'lsection':  return <svg ${s}><rect x="8" y="6" width="6" height="32" fill="${c}"/><rect x="14" y="32" width="22" height="6" fill="${c}"/></svg>;
+    case 'usection':  return <svg ${s}><rect x="6" y="6" width="6" height="32" fill="${c}"/><rect x="32" y="6" width="6" height="32" fill="${c}"/><rect x="6" y="32" width="32" height="6" fill="${c}"/></svg>;
+  }
+}
+
+function selectShape(id){
+  selectedShape = CS_SHAPES.find(s=>s.id===id);
+  document.querySelectorAll('.cs-shape-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('csBtn_'+id).classList.add('selected');
+  renderCsParams();
+  computeAndPreview();
+}
+
+function renderCsParams(){
+  const g = document.getElementById('csParamsGrid');
+  g.innerHTML = selectedShape.params.map((p,i)=>`
+    <div>
+      <label>${p}</label>
+      <input id="csP_${i}" type="number" value="${selectedShape.defaults[i]}" oninput="computeAndPreview()">
+    </div>
+  `).join('');
+}
+
+function getP(i){ return parseFloat(document.getElementById('csP_'+i)?.value)||0; }
+
+function computeSection(){
+  const id = selectedShape.id;
+  let I=0, d=0, A=0, Z=0;
+
+  if(id==='circle'){
+    const D=getP(0);
+    d=D; A=Math.PI*D*D/4;
+    I=Math.PI*D*D*D*D/64; Z=I/(D/2);
+  } else if(id==='pipe'){
+    const Do=getP(0), Di=getP(1);
+    d=Do; A=Math.PI*(Do*Do-Di*Di)/4;
+    I=Math.PI*(Math.pow(Do,4)-Math.pow(Di,4))/64; Z=I/(Do/2);
+  } else if(id==='rect'){
+    const b=getP(0), h=getP(1);
+    d=h; A=b*h; I=b*h*h*h/12; Z=b*h*h/6;
+  } else if(id==='box'){
+    const b=getP(0), h=getP(1), t=getP(2);
+    d=h; A=b*h-(b-2*t)*(h-2*t);
+    I=(b*Math.pow(h,3)-(b-2*t)*Math.pow(h-2*t,3))/12; Z=I/(h/2);
+  } else if(id==='isection'){
+    const bf=getP(0), D=getP(1), tf=getP(2), tw=getP(3);
+    const hw=D-2*tf;
+    d=D; A=2*bf*tf+hw*tw;
+    I=(bf*Math.pow(D,3)/12)-(((bf-tw)*Math.pow(hw,3))/12); Z=I/(D/2);
+  } else if(id==='tsection'){
+    const bf=getP(0), D=getP(1), tf=getP(2), tw=getP(3);
+    const Af=bf*tf, Aw=tw*(D-tf);
+    const ybar=(Af*(tf/2)+Aw*(tf+(D-tf)/2))/(Af+Aw);
+    d=D; A=Af+Aw;
+    const If=bf*Math.pow(tf,3)/12+Af*Math.pow(ybar-tf/2,2);
+    const hw=D-tf;
+    const Iw=tw*Math.pow(hw,3)/12+Aw*Math.pow(tf+hw/2-ybar,2);
+    I=If+Iw; Z=I/Math.max(ybar,D-ybar);
+  } else if(id==='lsection'){
+    const b=getP(0), h=getP(1), t=getP(2);
+    const Av=t*h, Ah=b*t;
+    const ybar=(Av*(h/2)+Ah*(h-t/2))/(Av+Ah);
+    d=h; A=Av+Ah;
+    const Iv=t*Math.pow(h,3)/12+Av*Math.pow(h/2-ybar,2);
+    const Ih=b*Math.pow(t,3)/12+Ah*Math.pow(h-t/2-ybar,2);
+    I=Iv+Ih; Z=I/Math.max(ybar,h-ybar);
+  } else if(id==='usection'){
+    const b=getP(0), h=getP(1), t=getP(2);
+    d=h; A=b*h-(b-2*t)*(h-t);
+    I=(b*Math.pow(h,3)/12)-((b-2*t)*Math.pow(h-t,3)/12); Z=I/(h/2);
+  }
+  return { I:Math.round(I), Z:Math.round(Z), d:Math.round(d), A:Math.round(A) };
+}
+
+function computeAndPreview(){
+  csComputed = computeSection();
+  document.getElementById('csI_val').textContent = csComputed.I.toLocaleString()+' mm⁴';
+  document.getElementById('csZ_val').textContent = csComputed.Z.toLocaleString()+' mm³';
+  document.getElementById('csD_val').textContent = csComputed.d.toLocaleString()+' mm';
+  document.getElementById('csA_val').textContent = csComputed.A.toLocaleString()+' mm²';
+  document.getElementById('csShapeLabel').textContent = selectedShape.label;
+  drawSectionPreview();
+}
+
+function drawSectionPreview(){
+  const svg = document.getElementById('csPreviewSvg');
+  const id = selectedShape.id;
+  const W=120, H=120, c='#38bdf8';
+  let markup='';
+  const m=10;
+  const rw=W-2*m, rh=H-2*m;
+
+  if(id==='circle'){
+    const r=Math.min(rw,rh)/2;
+    markup=<circle cx="${W/2}" cy="${H/2}" r="${r}" stroke="${c}" stroke-width="2" fill="rgba(56,189,248,0.12)"/>;
+  } else if(id==='pipe'){
+    const ro=Math.min(rw,rh)/2;
+    const Do=getP(0), Di=getP(1), ratio=Di/Do;
+    markup=`<circle cx="${W/2}" cy="${H/2}" r="${ro}" stroke="${c}" stroke-width="2" fill="rgba(56,189,248,0.12)"/>
+            <circle cx="${W/2}" cy="${H/2}" r="${ro*ratio}" stroke="${c}" stroke-width="2" fill="#111827"/>`;
+  } else if(id==='rect'){
+    markup=<rect x="${m}" y="${m}" width="${rw}" height="${rh}" stroke="${c}" stroke-width="2" fill="rgba(56,189,248,0.12)"/>;
+  } else if(id==='box'){
+    const b=getP(0),h=getP(1),t=getP(2);
+    const tr=t/b*rw, tb_=t/h*rh;
+    markup=`<rect x="${m}" y="${m}" width="${rw}" height="${rh}" stroke="${c}" stroke-width="2" fill="rgba(56,189,248,0.12)"/>
+            <rect x="${m+tr}" y="${m+tb_}" width="${rw-2*tr}" height="${rh-2*tb_}" stroke="${c}" stroke-width="1" fill="#111827"/>`;
+  } else if(id==='isection'){
+    const bf=getP(0),d=getP(1),tf=getP(2),tw=getP(3);
+    const tfR=tf/d*rh, twR=tw/bf*rw;
+    const cx=(W-rw)/2, cy=(H-rh)/2;
+    markup=`
+      <rect x="${cx}" y="${cy}" width="${rw}" height="${tfR}" fill="${c}"/>
+      <rect x="${cx+(rw-twR)/2}" y="${cy+tfR}" width="${twR}" height="${rh-2*tfR}" fill="${c}"/>
+      <rect x="${cx}" y="${cy+rh-tfR}" width="${rw}" height="${tfR}" fill="${c}"/>`;
+  } else if(id==='tsection'){
+    const bf=getP(0),d=getP(1),tf=getP(2),tw=getP(3);
+    const tfR=tf/d*rh, twR=tw/bf*rw;
+    const cx=m, cy=m;
+    markup=`
+      <rect x="${cx}" y="${cy}" width="${rw}" height="${tfR}" fill="${c}"/>
+      <rect x="${cx+(rw-twR)/2}" y="${cy+tfR}" width="${twR}" height="${rh-tfR}" fill="${c}"/>`;
+  } else if(id==='lsection'){
+    const b=getP(0),h=getP(1),t=getP(2);
+    const tRw=t/b*rw, tRh=t/h*rh;
+    markup=`
+      <rect x="${m}" y="${m}" width="${tRw}" height="${rh}" fill="${c}"/>
+      <rect x="${m}" y="${m+rh-tRh}" width="${rw}" height="${tRh}" fill="${c}"/>`;
+  } else if(id==='usection'){
+    const b=getP(0),h=getP(1),t=getP(2);
+    const tRw=t/b*rw, tRh=t/h*rh;
+    markup=`
+      <rect x="${m}" y="${m}" width="${tRw}" height="${rh}" fill="${c}"/>
+      <rect x="${m+rw-tRw}" y="${m}" width="${tRw}" height="${rh}" fill="${c}"/>
+      <rect x="${m}" y="${m+rh-tRh}" width="${rw}" height="${tRh}" fill="${c}"/>`;
+  }
+  svg.innerHTML = markup;
+}
+
+/* ===================================================
+   STATE MANAGEMENT
+   =================================================== */
+let current = 1, unlocked = 1;
+let beamType, L, Lb, E, I, depth;
+let loads = [];
+let RA = 0, RB = 0, MA = 0, MB = 0;
+let xData = [], VData = [], MData = [];
+let maxV = 0, maxM = 0, maxStress = 0;
+let totalLoadMag = 0;
+
+function goStep(n){ 
+  if(n>unlocked) return; 
+  current=n; 
+  render(); 
+}
+
+function render(){
+  for(let i=1;i<=5;i++){
+    document.getElementById("step"+i).classList.add("hidden");
+    document.getElementById("s"+i).classList.remove("active","done");
+  }
+  document.getElementById("step"+current).classList.remove("hidden");
+  document.getElementById("s"+current).classList.add("active");
+  for(let i=1;i<current;i++) document.getElementById("s"+i).classList.add("done");
+}
+
+function updateBeamUI(){
+  const type=document.getElementById('beamType').value;
+  document.getElementById('supportBContainer').style.display=(type==='overhanging')?'block':'none';
+}
+
+function addLoad(){
+  const type=document.getElementById('loadTypeSel').value;
+  const val=parseFloat(document.getElementById('loadMag').value);
+  const pos=parseFloat(document.getElementById('loadPos').value);
+  if(isNaN(val)||isNaN(pos)) return alert("Invalid input.");
+  let endPos=L||6;
+  if(type==='udl'){
+    let len=prompt("Enter UDL length:","3");
+    if(!len) return;
+    endPos=pos+parseFloat(len);
+  }
+  loads.push({type,val,pos,endPos});
+  renderLoads();
+}
+
+function removeLoad(i){ loads.splice(i,1); renderLoads(); }
+function renderLoads(){
+  const c=document.getElementById('loadListContainer'); c.innerHTML='';
+  loads.forEach((l,i)=>{
+    const t=l.type==='point'?Pt Load ${l.val}kN @ ${l.pos}m:UDL ${l.val}kN/m [${l.pos}-${l.endPos}];
+    c.innerHTML+=<div class="load-item"><span>${t}</span><button class="remove-btn" onclick="removeLoad(${i})">Remove</button></div>;
+  });
+}
+
+function sumOfVerticals(arr){
+  return arr.reduce((sum,l)=>sum+(l.type==='point'?l.val:l.val*(Math.min(l.endPos,L)-l.pos)),0);
+}
+
+function step1(){
+  if(loads.length===0) return alert("Add at least one load.");
+  beamType=document.getElementById('beamType').value;
+  L=parseFloat(document.getElementById('L').value);
+  Lb=parseFloat(document.getElementById('Lb').value||5);
+  E=parseFloat(document.getElementById('E').value);
+  I=csComputed.I;
+  depth=csComputed.d;
+
+  const typeName = beamType.replace('_',' ').toUpperCase();
+  document.getElementById('confirm-details').innerHTML=`
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <span class="review-tag"><b>System:</b> ${typeName}</span>
+        <span class="review-tag"><b>Span:</b> ${L}m</span>
+        <span class="review-tag"><b>E:</b> ${E} GPa</span>
+        <span class="review-tag"><b>Profile:</b> ${selectedShape.label}</span>
+        <span class="review-tag"><b>Inertia I:</b> ${I.toLocaleString()} mm⁴</span>
+    </div>
+    <hr style="margin:15px 0; border:none; border-bottom:1px solid #334155;">
+    <h3 style="font-size:14px; color:#cbd5e1; margin-bottom:10px;">Load Vectors:</h3>
+    ${loads.map(l=> <div class="load-item" style="border-left-color:#8b5cf6"><span>${l.type.toUpperCase()}: ${l.val} kN at ${l.pos}m</span></div>).join('')}
+  `;
+  unlocked=2; current=2; render();
+}
+
+function toggleReviewCalcs(){
+    const area = document.getElementById('reviewCalcContent');
+    if(area.style.display === 'block') { area.style.display = 'none'; return; }
+    
+    let totalF = sumOfVerticals(loads);
+    let totalM = 0;
+    loads.forEach(l => {
+        if(l.type==='point') totalM += l.val * l.pos;
+        else { let w = l.val*(l.endPos - l.pos); totalM += w * (l.pos + (l.endPos-l.pos)/2); }
+    });
+
+    let calcHTML = `
+        <h4 style="color:#facc15; margin-bottom:10px;">Phase 1: Support Analysis</h4>
+        <div class="formula-display">
+            <b>1. Static Equilibrium:</b> ΣFy = 0 → R_A + R_B = Σ Loads<br>
+            Σ Loads = ${totalF.toFixed(2)} kN
+        </div>
+        <div class="formula-display">
+            <b>2. Moment Summation (Node A):</b> ΣM_A = 0<br>
+            Calculated Moment ΣM = ${totalM.toFixed(2)} kNm
+        </div>
+        
+        <h4 style="color:#facc15; margin-top:20px; margin-bottom:10px;">Phase 2: Stress Logic</h4>
+        <div class="formula-display">
+            <b>Bending Stress Formula:</b> σ = (M · c) / I<br>
+            Where:<br>
+            - M = Max Bending Moment<br>
+            - c = Distance to neutral axis (d/2 = ${(depth/2).toFixed(1)} mm)<br>
+            - I = Moment of Inertia (${I.toLocaleString()} mm⁴)
+        </div>
+    `;
+    area.innerHTML = calcHTML;
+    area.style.display = 'block';
+}
+
+function step2(){
+  RA=RB=MA=MB=0;
+  totalLoadMag=sumOfVerticals(loads);
+  if(beamType==='cantilever'){
+    loads.forEach(l=>{
+      if(l.type==='point'){RA+=l.val;MA+=l.val*l.pos;}
+      else{let W=l.val*(Math.min(l.endPos,L)-l.pos);RA+=W;MA+=W*(l.pos+W/l.val/2);}
+    });
+  } else if(beamType==='simply_supported'||beamType==='overhanging'){
+    let sumMA=0,len=(beamType==='overhanging'?Lb:L);
+    loads.forEach(l=>{
+      if(l.type==='point'){sumMA+=l.val*l.pos;}
+      else{let W=l.val*(Math.min(l.endPos,L)-l.pos);sumMA+=W*(l.pos+l.endPos-l.pos)/2;}
+    });
+    RB=sumMA/len; RA=totalLoadMag-RB;
+  } else if(beamType==='fixed'){
+    RA=totalLoadMag/2;
+    loads.forEach(l=>{
+      if(l.type==='point'){MA+=(l.val*l.pos*(L-l.pos)*2)/(L*2);}
+      else{MA+=(l.val*L*L)/12;}
+    });
+  }
+  document.getElementById('res-text').innerHTML=R_A: ${RA.toFixed(2)}kN | R_B: ${RB.toFixed(2)}kN | M_A: ${MA.toFixed(2)}kNm;
+  unlocked=3; current=3; render();
+  calculateInternalForces();
+}
+
+function calculateInternalForces(){
+  xData=[];VData=[];MData=[];maxV=0;maxM=0;
+  for(let i=0;i<=100;i++){
+    let xi=L*i/100; xData.push(xi.toFixed(2));
+    let V=RA, M=RA*xi-MA;
+    loads.forEach(l=>{
+      if(xi>=l.pos){
+        if(l.type==='point'){V-=l.val;M-=l.val*(xi-l.pos);}
+        else{let aL=Math.min(xi,l.endPos)-l.pos;if(aL>0){V-=l.val*aL;M-=l.val*aL*(aL/2);}}
+      }
+    });
+    VData.push(parseFloat(V.toFixed(2)));
+    MData.push(parseFloat(M.toFixed(2)));
+  }
+  maxV=Math.max(...VData.map(Math.abs));
+  maxM=Math.max(...MData.map(Math.abs));
+  maxStress=(maxM*1e6*(depth/2))/I;
+  document.getElementById('mxV').innerText=maxV.toFixed(2)+" kN";
+  document.getElementById('mxM').innerText=maxM.toFixed(2)+" kN·m";
+  document.getElementById('mxS').innerText=maxStress.toFixed(2)+" MPa";
+  drawCharts(); 
+  unlocked=3; current=3; render(); 
+  startAnimation();
+}
+
+function step3(){ unlocked=4; current=4; render(); }
+
+/* ===================================================
+   ANIMATION SYSTEM
+   =================================================== */
+let animId;
+let animTime = 0;
+
+function startAnimation() {
+  if(animId) cancelAnimationFrame(animId);
+  animTime = 0;
+  animateBeam();
+}
+
+function animateBeam() {
+  const canvas = document.getElementById('animCanvas');
+  if(!canvas || canvas.offsetParent === null) {
+      animId = requestAnimationFrame(animateBeam); 
+      return; 
+  }
+  
+  const ctx = canvas.getContext('2d');
+  const cw = canvas.width;
+  const ch = canvas.height;
+  
+  ctx.clearRect(0, 0, cw, ch);
+  
+  animTime += 0.05;
+  const sagFactor = (Math.sin(animTime) + 1) / 2; // oscillates 0 to 1
+  
+  const margin = 60;
+  const drawW = cw - 2*margin;
+  const scaleX = drawW / L;
+  const beamY = (ch / 2) - 10; // Moved slightly up to fit the scale below
+  
+  // Draw Scale Axis
+  ctx.strokeStyle = '#475569';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.font = "11px 'Segoe UI'";
+  ctx.textAlign = "center";
+  let axisY = beamY + 80;
+  
+  ctx.beginPath();
+  ctx.moveTo(margin, axisY);
+  ctx.lineTo(margin + L * scaleX, axisY);
+  ctx.stroke();
+  
+  // Tick marks logic based on span length
+  let stepSize = L <= 10 ? 1 : (L <= 20 ? 2 : 5);
+  for(let i = 0; i <= L; i += stepSize) {
+      let tickX = margin + i * scaleX;
+      ctx.beginPath();
+      ctx.moveTo(tickX, axisY - 6);
+      ctx.lineTo(tickX, axisY + 6);
+      ctx.stroke();
+      ctx.fillText(i + "m", tickX, axisY + 22);
+  }
+  ctx.textAlign = "left"; // Reset for loads
+  
+  // Draw Supports
+  ctx.fillStyle = '#64748b';
+  if(beamType === 'cantilever') {
+      ctx.fillRect(margin - 15, beamY - 30, 15, 60);
+  } else if (beamType === 'simply_supported') {
+      drawTriangle(ctx, margin, beamY + 5);
+      drawTriangle(ctx, margin + L*scaleX, beamY + 5);
+  } else if (beamType === 'overhanging') {
+      drawTriangle(ctx, margin, beamY + 5);
+      drawTriangle(ctx, margin + Lb*scaleX, beamY + 5);
+  } else if (beamType === 'fixed') {
+      ctx.fillRect(margin - 15, beamY - 30, 15, 60);
+      ctx.fillRect(margin + L*scaleX, beamY - 30, 15, 60);
+  }
+  
+  // Draw Loads
+  loads.forEach(l => {
+      const lx = margin + l.pos * scaleX;
+      const endX = margin + (l.endPos||l.pos) * scaleX;
+      
+      ctx.strokeStyle = '#ef4444';
+      ctx.fillStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.font = "bold 12px 'Segoe UI'";
+      
+      if(l.type === 'point') {
+          let arrY = beamY - 60 + (sagFactor * 15);
+          drawArrow(ctx, lx, arrY, lx, arrY + 40);
+          ctx.fillText(${l.val}kN @ ${l.pos}m, lx + 8, arrY + 15);
+      } else {
+          let arrY = beamY - 50 + (sagFactor * 15);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+          ctx.fillRect(lx, arrY, endX - lx, 35);
+          ctx.strokeRect(lx, arrY, endX - lx, 35);
+          for(let i=lx; i<=endX; i+=25) {
+              drawArrow(ctx, i, arrY, i, arrY + 35);
+          }
+          ctx.fillStyle = '#ef4444';
+          ctx.fillText(${l.val}kN/m [${l.pos}m to ${l.endPos}m], lx + 5, arrY - 8);
+      }
+  });
+  
+  // Draw Beam
+  ctx.beginPath();
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  
+  // Interpolate color based on stress
+  let safeR = 14, safeG = 165, safeB = 233; // #0ea5e9
+  let failR = 239, failG = 68, failB = 68;  // #ef4444
+  let stressRatio = Math.min(maxStress / 250, 1);
+  
+  let r = Math.floor(safeR + (failR - safeR) * sagFactor * stressRatio);
+  let g = Math.floor(safeG + (failG - safeG) * sagFactor * stressRatio);
+  let b = Math.floor(safeB + (failB - safeB) * sagFactor * stressRatio);
+  
+  ctx.strokeStyle = rgb(${r}, ${g}, ${b});
+  if (maxStress >= 250 && (Math.floor(animTime * 4) % 2 === 0)) {
+     ctx.strokeStyle = '#ef4444'; // flashing danger indicator
+  }
+
+  const defl = Math.min((maxStress / 250) * 35 + 10, 60) * sagFactor;
+  
+  for(let i=0; i<=100; i++) {
+      let xRatio = i/100;
+      let x = margin + xRatio * drawW;
+      let y = beamY;
+      
+      if(beamType === 'cantilever') {
+          y += defl * Math.pow(xRatio, 2);
+      } else if(beamType === 'simply_supported') {
+          y += defl * Math.sin(xRatio * Math.PI);
+      } else if(beamType === 'fixed') {
+          y += defl * 0.5 * (1 - Math.cos(xRatio * 2 * Math.PI));
+      } else if(beamType === 'overhanging') {
+          let LbRatio = Lb / L;
+          if(xRatio <= LbRatio) {
+              y += defl * Math.sin((xRatio/LbRatio) * Math.PI);
+          } else {
+              let slope = -defl * Math.PI / LbRatio; 
+              y += slope * (xRatio - LbRatio) * 0.3; 
+          }
+      }
+      
+      if(i===0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  
+  animId = requestAnimationFrame(animateBeam);
+}
+
+function drawTriangle(ctx, x, y) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x-12, y+20);
+  ctx.lineTo(x+12, y+20);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawArrow(ctx, fromx, fromy, tox, toy) {
+  var headlen = 10; 
+  var dx = tox - fromx;
+  var dy = toy - fromy;
+  var angle = Math.atan2(dy, dx);
+  ctx.beginPath();
+  ctx.moveTo(fromx, fromy);
+  ctx.lineTo(tox, toy);
+  ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+  ctx.moveTo(tox, toy);
+  ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+  ctx.stroke();
+}
+
+/* ===================================================
+   CHART SYSTEM
+   =================================================== */
+
+function drawCharts(){
+  ['sfd','bmd'].forEach(id=>Chart.getChart(id)?.destroy());
+  Chart.defaults.color='#94a3b8';
+  Chart.defaults.font.family="'Segoe UI', sans-serif";
+  const commonOptions=(title,yLabel)=>({
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      title:{display:true,text:title,color:'#f8fafc',font:{size:16,weight:'bold'},padding:{bottom:15}},
+      tooltip:{backgroundColor:'rgba(15,23,42,0.95)',titleColor:'#fff',bodyColor:'#cbd5e1',borderColor:'#334155',borderWidth:1,padding:10,displayColors:false,callbacks:{label:(ctx)=>${yLabel}: ${ctx.parsed.y}}}
+    },
+    scales:{
+      x:{title:{display:true,text:'Position (m)',color:'#94a3b8',font:{size:13}},grid:{color:'#1e293b'},ticks:{color:'#94a3b8'}},
+      y:{title:{display:true,text:yLabel,color:'#94a3b8',font:{size:13}},grid:{color:'#334155',borderDash:[5,5]},ticks:{color:'#94a3b8'}}
+    },
+    interaction:{mode:'index',intersect:false}
+  });
+  new Chart(document.getElementById('sfd'),{type:'line',data:{labels:xData,datasets:[{label:'Shear',data:VData,borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,0.15)',borderWidth:2,fill:true,tension:0,pointRadius:0,pointHoverRadius:5}]},options:commonOptions('Shear Force Diagram (SFD)','Force (kN)')});
+  new Chart(document.getElementById('bmd'),{type:'line',data:{labels:xData,datasets:[{label:'Moment',data:MData,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.15)',borderWidth:2,fill:true,tension:0.1,pointRadius:0,pointHoverRadius:5}]},options:commonOptions('Bending Moment Diagram (BMD)','Moment (kNm)')});
+}
+
+function step4(){
+  let status=maxStress<250?"SAFE":"UNSAFE", clr=maxStress<250?"#22c55e":"#ef4444";
+  document.getElementById('final-status').innerHTML=<b>Status:</b> <span style="color:${clr};font-weight:bold;">${status}</span><br>Cross Section: ${selectedShape.label} | Peak Stress: ${maxStress.toFixed(2)} MPa;
+  unlocked=5; current=5; render();
+}
+
+function prepareExport(format){
+  document.getElementById('r_date').innerText=new Date().toLocaleString();
+  document.getElementById('r_type').innerText=beamType.replace('_',' ').toUpperCase();
+  document.getElementById('r_len').innerText=L+" m";
+  document.getElementById('r_E').innerText=E+" GPa";
+  document.getElementById('r_cs_shape').innerText=selectedShape.label;
+  document.getElementById('r_I').innerText=I.toLocaleString()+" mm⁴";
+  document.getElementById('r_d').innerText=depth+" mm";
+  document.getElementById('r_shear').innerText=maxV.toFixed(2)+" kN";
+  document.getElementById('r_moment').innerText=maxM.toFixed(2)+" kNm";
+  document.getElementById('r_stress').innerText=maxStress.toFixed(2)+" MPa";
+  const sb=document.getElementById('r_status_box');
+  if(maxStress<250){sb.className="status-highlight status-safe";sb.innerText="✓ SYSTEM STATUS: SAFE (WITHIN ALLOWABLE LIMITS)";}
+  else{sb.className="status-highlight status-unsafe";sb.innerText="⚠ SYSTEM STATUS: UNSAFE (STRESS LIMIT EXCEEDED)";}
+  
+  let rTable=<tr><th>Support Node</th><th>Vertical (R)</th><th>Moment (M)</th></tr>;
+  rTable+=<tr><td>Support A</td><td>${RA.toFixed(2)} kN</td><td>${MA===0?'-':MA.toFixed(2)+' kNm'}</td></tr>;
+  if(beamType!=='cantilever') rTable+=<tr><td>Support B</td><td>${RB.toFixed(2)} kN</td><td>-</td></tr>;
+  document.getElementById('r_reaction_table').innerHTML=rTable;
+
+  const c = depth / 2;
+  
+  let calcHTML = '';
+
+  // STEP 1: Cross-Section Properties
+  calcHTML += `
+    <div class="calc-block">
+      <div class="calc-title">Step 1: Cross-Sectional Properties</div>
+      <div class="math-line">Determine the neutral axis distance <b>c</b> from the extreme fiber.</div>
+      <div class="math-line">Formula: <span class="formula">c = d / 2</span></div>
+      <div class="math-line">c = ${depth} / 2 = <b>${c.toFixed(1)} mm</b></div>
+      <div class="math-line">Moment of Inertia (I): <b>${I.toLocaleString()} mm⁴</b></div>
+    </div>
+  `;
+
+  // STEP 2: Global Equilibrium
+  calcHTML += `
+    <div class="calc-block">
+      <div class="calc-title">Step 2: Global Static Equilibrium</div>
+      <div class="math-line">Applying conditions of static equilibrium for vertical forces:</div>
+      <div class="math-line">Formula: <span class="formula">ΣF_y = 0</span> ➔ <span class="formula">R_A + R_B = ΣF_external</span></div>
+      <div class="math-line">ΣF_external = ${totalLoadMag.toFixed(2)} kN</div>
+      <div class="math-line">R_A + R_B = ${RA.toFixed(2)} + ${RB.toFixed(2)} = <b>${totalLoadMag.toFixed(2)} kN</b></div>
+  `;
+  
+  if(beamType === 'cantilever') {
+      calcHTML += `
+      <div class="math-line" style="margin-top:10px;">For a cantilever beam, Support A resists all moment:</div>
+      <div class="math-line">Formula: <span class="formula">ΣM_A = 0</span> ➔ <span class="formula">M_A = Σ(F_i × x_i)</span></div>
+      <div class="math-line">M_A = <b>${MA.toFixed(2)} kNm</b></div>
+      `;
+  } else if (beamType === 'simply_supported' || beamType === 'overhanging') {
+      calcHTML += `
+      <div class="math-line" style="margin-top:10px;">Taking moments about Support A to find Support B reaction:</div>
+      <div class="math-line">Formula: <span class="formula">ΣM_A = 0</span> ➔ <span class="formula">(R_B × L) - Σ(F_i × x_i) = 0</span></div>
+      <div class="math-line">R_B = ΣM_A / ${beamType==='overhanging'?Lb:L} = <b>${RB.toFixed(2)} kN</b></div>
+      <div class="math-line">R_A = Total Load - R_B = ${totalLoadMag.toFixed(2)} - ${RB.toFixed(2)} = <b>${RA.toFixed(2)} kN</b></div>
+      `;
+  }
+  
+  calcHTML += `
+      <div class="final-answer">Reactions: R_A = ${RA.toFixed(2)} kN, R_B = ${RB.toFixed(2)} kN</div>
+    </div>
+  `;
+
+  // STEP 3: Internal Forces
+  calcHTML += `
+    <div class="calc-block">
+      <div class="calc-title">Step 3: Internal Forces Analysis</div>
+      <div class="math-line">Shear force (V) and bending moment (M) are calculated across the span <i>x</i>.</div>
+      <div class="math-line">Formula: <span class="formula">V(x) = ΣF_y (left of x)</span></div>
+      <div class="math-line">Formula: <span class="formula">M(x) = ΣM (left of x)</span></div>
+      <div class="math-line">Maximum absolute shear force identified: <b>|V_max| = ${maxV.toFixed(2)} kN</b></div>
+      <div class="math-line">Maximum absolute bending moment identified: <b>|M_max| = ${maxM.toFixed(2)} kNm</b></div>
+    </div>
+  `;
+
+  // STEP 4: Flexural Stress
+  calcHTML += `
+    <div class="calc-block">
+      <div class="calc-title">Step 4: Maximum Bending Stress Calculation</div>
+      <div class="math-line">Convert Maximum Bending Moment to N·mm for unit consistency:</div>
+      <div class="math-line">M_max = ${maxM.toFixed(2)} kNm × 10⁶ = <b>${(maxM * 1e6).toExponential(2)} N·mm</b></div>
+      <div class="math-line" style="margin-top:10px;">Using the flexure formula to find maximum normal stress:</div>
+      <div class="math-line">Formula: <span class="formula">σ_max = (M_max × c) / I</span></div>
+      <div class="math-line">σ_max = (${(maxM * 1e6).toExponential(2)} × ${c.toFixed(1)}) / ${I}</div>
+      <div class="final-answer">σ_max = ${maxStress.toFixed(2)} MPa (N/mm²)</div>
+    </div>
+  `;
+
+  document.getElementById('r_calc_steps').innerHTML = calcHTML;
+
+  let tBody="";
+  xData.forEach((x,i)=>{tBody+=<tr><td>${x}</td><td>${VData[i].toFixed(2)}</td><td>${MData[i].toFixed(2)}</td></tr>;});
+  document.getElementById('r_data_body').innerHTML=tBody;
+
+  if(format==='csv'){
+    let csv="Position X (m),Shear V (kN),Moment M (kNm)\n"+xData.map((x,i)=>${x},${VData[i]},${MData[i]}).join("\n");
+    var blob=new Blob([csv],{type:'text/csv'}); var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');a.href=url;a.download="Beam_Analysis_Data.csv";a.click(); return;
+  }
+  document.getElementById('exportOverlay').style.display='flex';
+  if(format==='pdf') setTimeout(()=>window.print(),500);
+}
+
+function closeExport(){ document.getElementById('exportOverlay').style.display='none'; }
+
+initCsShapeGrid();
+renderCsParams();
+computeAndPreview();
+</script>
+</body>
+</html>
